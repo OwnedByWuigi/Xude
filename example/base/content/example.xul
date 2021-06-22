@@ -22,8 +22,8 @@
         onunload="Shutdown()"
         onclose="return WindowIsClosing();"
         title="&mainWindow.title;"
-        width="640px"
-        height="480px"
+        width="800px"
+        height="600px"
         toggletoolbar="true"
         windowtype="example:main"
         drawtitle="true"
@@ -40,8 +40,7 @@
       </menu>
     </menubar>
   </toolbox>
-  <vbox flex="1" style="background-color: blue;">
-  </vbox>
+  <browser type="content" src="about:" flex="1"/>
   <statusbar id="status-bar">
     <spacer flex="1"/>
   </statusbar>

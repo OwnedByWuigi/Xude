@@ -3,14 +3,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
  
- function Startup() {
+function Startup() {
   // Startup code here
- }
- 
- function Shutdown() {
+}
+
+function Shutdown() {
   // Shutdown code here
- }
- 
- function WindowIsClosing() {
+}
+
+function WindowIsClosing() {
   // Window is closing code here
- }
+}

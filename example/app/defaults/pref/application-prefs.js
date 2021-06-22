@@ -87,7 +87,7 @@ pref("browser.bookmarks.autoExportHTML", false);
 pref("browser.bookmarks.max_backups", 10);
 pref("browser.bookmarks.editDialog.firstEditField", "namePicker");
 
-pref("browser.xul.error_pages.enabled", true);
+pref("browser.xul.error_pages.enabled", false);
 pref("browser.xul.error_pages.expert_bad_cert", false);
 
 pref("browser.geolocation.warning.infoURL", "about:blank");
