@@ -3,13 +3,13 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 package:
-	@$(MAKE) -C navigator/installer make-archive
+	@$(MAKE) -C example/installer make-archive
 
 mozpackage:
-	@$(MAKE) -C navigator/installer make-package
+	@$(MAKE) -C example/installer make-package
 
 stage-package:
-	@$(MAKE) -C navigator/installer stage-package make-buildinfo-file
+	@$(MAKE) -C example/installer stage-package make-buildinfo-file
 
 install::
-	@$(MAKE) -C navigator/installer install
+	@$(MAKE) -C example/installer install
