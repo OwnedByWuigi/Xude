@@ -1,0 +1,24 @@
+# vim: set filetype=python:
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+DEFINES['MOZ_APP_VERSION'] = CONFIG['MOZ_APP_VERSION']
+DEFINES['MOZ_APP_ID'] = CONFIG['MOZ_APP_ID']
+
+JS_PREFERENCE_FILES += [
+    'pref/example.js',
+]
+
+FINAL_TARGET_FILES.defaults.profile += [
+    'profile/mimeTypes.rdf',
+]
+
+FINAL_TARGET_FILES.defaults.profile.chrome += [
+    'profile/chrome/userChrome-example.css',
+    'profile/chrome/userContent-example.css',
+]
+
+FINAL_TARGET_PP_FILES.extensions['{972ce4c6-7e08-4474-a285-3208198ce6fd}'] += [
+    'theme/install.rdf',
+]

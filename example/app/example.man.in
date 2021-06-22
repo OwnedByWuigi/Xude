@@ -1,0 +1,34 @@
+.TH @MOZ_APP_NAME@ 1 "March 28, 2005" @MOZ_APP_NAME@ "Linux User's Manual"
+.SH NAME
+@MOZ_APP_NAME@ \- an internet application suite (browser, mail, etc.)
+
+.SH SYNOPSIS
+.B @MOZ_APP_NAME@
+[\fIOPTIONS\fR] [\fIURL\fR]
+
+.B @MOZ_APP_NAME@-bin
+[\fIOPTIONS\fR] [\fIURL\fR]
+
+.SH DESCRIPTION
+\fB@MOZ_APP_DISPLAYNAME@\fR is an example application, designed for standards compliance,
+performance and portability.
+
+.SH USAGE
+\fB@MOZ_APP_NAME@\fR is a simple shell script that will set up the environment for
+the actual executable, \fB@MOZ_APP_NAME@-bin\fR.
+
+.SH FILES
+\fI@bindir@/@MOZ_APP_NAME@\fR - shell script wrapping \fB@MOZ_APP_NAME@\fR
+.br
+\fI@mozappdir@/@MOZ_APP_NAME@-bin\fR - \fB@MOZ_APP_NAME@\fR executable
+
+.SH VERSION
+@MOZ_APP_VERSION@
+
+.SH "SEE ALSO"
+.BR galeon(1)
+
+.SH AUTHORS
+.TP
+.B Open Source Community
+.I about:blank
