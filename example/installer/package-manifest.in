@@ -32,9 +32,7 @@
 @RESPATH@/defaults/profile/mimeTypes.rdf
 @RESPATH@/dictionaries/*
 @RESPATH@/hyphenation/*
-#ifdef MOZ_BUNDLED_FONTS
 @RESPATH@/fonts/*
-#endif
 #ifdef MOZ_UPDATER
 @RESPATH@/updater.ini
 #endif
