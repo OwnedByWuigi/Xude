@@ -1,0 +1,4 @@
+[submodule "platform"]
+	path = UXP
+	url = https://repo.palemoon.org/MoonchildProductions/UXP
+	branch = release
