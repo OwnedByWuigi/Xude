@@ -3,10 +3,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-MOZ_APP_BASENAME=Example
-MOZ_APP_VENDOR=OSC
-MOZ_APP_NAME=example
-MOZ_APP_DISPLAYNAME=Example
+MOZ_APP_BASENAME=Xude
+MOZ_APP_VENDOR=wuggy
+MOZ_APP_NAME=xude
+MOZ_APP_DISPLAYNAME=xude
 UXP_EXAMPLE_APP=1
 MOZ_BRANDING_DIRECTORY=example/branding/unofficial
 MOZ_OFFICIAL_BRANDING_DIRECTORY=example/branding/official
