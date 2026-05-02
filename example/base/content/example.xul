@@ -21,7 +21,7 @@
         onload="Startup()"
         onunload="Shutdown()"
         onclose="return WindowIsClosing();"
-        title="&mainWindow.title;"
+        title="Xude IDE ALPHA"
         width="800px"
         height="600px"
         toggletoolbar="true"
@@ -35,13 +35,53 @@
     <menubar id="main-menubar">
       <menu id="file-menu" label="File">
         <menupopup id="file-popup">
+          <menuitem label="Open Folder" oncommand="openFolder()"/>
+          <menuitem label="Save" oncommand="saveActiveFile()"/>
+          <menuitem label="Save As" oncommand="saveActiveFileAs()"/>
+          <menuseparator/>
           <menuitem label="Quit"/>
+        </menupopup>
+      </menu>
+      <menu id="help-menu" label="Help">
+        <menupopup id="help-popup">
+          <menuitem label="About" oncommand="openAbout()"/>
         </menupopup>
       </menu>
     </menubar>
   </toolbox>
-  <browser type="content" src="about:" flex="1"/>
+
+  <!-- IDE Layout: File Tree + Editor -->
+  <hbox flex="1">
+    <!-- Left Panel: File Tree -->
+    <vbox id="fileTreePane" style="width: 250px; border-right: 1px solid #ccc;">
+      <label style="font-weight: bold; padding: 10px;">Files</label>
+      <scrollbox id="fileTreeContainer" flex="1" style="overflow:auto; padding:6px;">
+        <vbox id="fileTreeRoot"/>
+      </scrollbox>
+    </vbox>
+
+    <splitter resizebefore="closest" resizeafter="closest" collapse="before" collapsed="true">
+      <grippy/>
+    </splitter>
+
+    <!-- Right Panel: Editor -->
+    <vbox id="editorPane" flex="1" collapsed="true">
+      <!-- Editor Area -->
+      <vbox id="editorArea" flex="1" style="border-bottom: 1px solid #ccc;">
+        <!-- Tab Bar -->
+        <hbox id="tabBar" flex="0" style="background: #f0f0f0; border-bottom: 1px solid #ddd; padding: 0; margin: 0; overflow-x: auto;"/>
+        
+        <!-- Editor -->
+        <textbox id="editor" multiline="true" flex="1" style="font-family: monospace; font-size: 12px; margin: 0; border: none;" 
+            oninput="markEditorDirty(); updateCursorPosition()" onkeydown="handleEditorKeyDown(event)" onkeyup="updateCursorPosition()" onmouseup="updateCursorPosition()"/>
+      </vbox>
+
+    </vbox>
+  </hbox>
+
   <statusbar id="status-bar">
+    <label id="status-text" value="Ready"/>
     <spacer flex="1"/>
+    <label id="cursor-position" value="Ln 1, Col 1"/>
   </statusbar>
 </window>

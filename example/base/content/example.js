@@ -2,9 +2,19 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
- 
+
+let openFiles = {}; // { filePath: { name, path, content, isDirty } }
+let activeFile = null;
+let currentFolder = null;
+let editorDirty = false;
+
+const Services = Components.utils.import("resource://gre/modules/Services.jsm", {}).Services;
+
 function Startup() {
-  // Startup code here
+  console.log("IDE initialized");
+  initializeEditor();
+  hideEditorArea();
+  updateCursorPosition();
 }
 
 function Shutdown() {
@@ -13,4 +23,462 @@ function Shutdown() {
 
 function WindowIsClosing() {
   // Window is closing code here
+  return true;
+}
+
+function openAbout() {
+  try {
+    if (Services && Services.prompt && typeof Services.prompt.alert === "function") {
+      Services.prompt.alert(window, "About Xude", "Xude IDE v1.0.0.a1\nBuilt from local source.");
+      return;
+    }
+  } catch (e) {
+    // fall through to fallback
+  }
+
+  try {
+    alert("Xude IDE version 1.0.0a1\n");
+  } catch (e) {
+    // nothing else to do
+  }
+}
+
+function markEditorDirty() {
+  if (!activeFile) {
+    return;
+  }
+
+  const file = openFiles[activeFile];
+  if (!file) {
+    return;
+  }
+
+  file.content = document.getElementById("editor").value;
+  if (!file.isDirty) {
+    file.isDirty = true;
+    editorDirty = true;
+    updateTabLabel(activeFile);
+  }
+}
+
+function handleEditorKeyDown(event) {
+  if (!event) {
+    return;
+  }
+
+  if (event.ctrlKey && !event.shiftKey && event.keyCode === 83) {
+    event.preventDefault();
+    saveActiveFile();
+    return;
+  }
+
+  if (event.ctrlKey && event.shiftKey && event.keyCode === 83) {
+    event.preventDefault();
+    saveActiveFileAs();
+  }
+}
+
+function showEditorArea() {
+  const area = document.getElementById("editorArea");
+  const pane = document.getElementById("editorPane");
+  const splitter = document.querySelector("splitter");
+  if (area) {
+    area.collapsed = false;
+    area.style.display = "";
+  }
+  if (pane) {
+    pane.collapsed = false;
+  }
+  if (splitter) {
+    splitter.collapsed = false;
+  }
+  // adjust size immediately
+  setTimeout(adjustEditorHeight, 0);
+}
+
+function hideEditorArea() {
+  const area = document.getElementById("editorArea");
+  const pane = document.getElementById("editorPane");
+  const splitter = document.querySelector("splitter");
+  if (area) {
+    area.collapsed = true;
+    area.style.display = "none";
+  }
+  if (pane) {
+    pane.collapsed = true;
+  }
+  if (splitter) {
+    splitter.collapsed = true;
+  }
+}
+
+function adjustEditorHeight() {
+  const area = document.getElementById("editorArea");
+  const editor = document.getElementById("editor");
+  const tabBar = document.getElementById("tabBar");
+  if (!area || !editor) return;
+  try {
+    const areaRect = area.getBoundingClientRect();
+    const tabRect = tabBar ? tabBar.getBoundingClientRect() : { height: 0 };
+    const targetHeight = Math.max(0, Math.floor(areaRect.height - (tabRect.height || 0) - 6));
+    editor.style.height = targetHeight + "px";
+  } catch (e) {
+    // ignore
+  }
+}
+
+function logToConsole(message) {
+  // Console UI removed — show brief status bar messages instead
+  const status = document.getElementById("status-text");
+  if (status) {
+    status.setAttribute("value", message);
+    // revert to Ready after a short delay
+    setTimeout(() => {
+      if (status) status.setAttribute("value", "Ready");
+    }, 3000);
+  }
+}
+
+function openFolder() {
+  const nsIFilePicker = Components.interfaces.nsIFilePicker;
+  const filePicker = Components.classes["@mozilla.org/filepicker;1"]
+    .createInstance(nsIFilePicker);
+  
+  filePicker.init(window, "Open Folder", nsIFilePicker.modeGetFolder);
+  
+  const result = filePicker.show();
+  if (result === nsIFilePicker.returnOK || result === nsIFilePicker.returnReplace) {
+    const folder = filePicker.file;
+    currentFolder = folder;
+    const folderPath = folder.path;
+    logToConsole(`Opened folder: ${folderPath}`);
+    populateFileTree(folder);
+  }
+}
+
+function saveActiveFile() {
+  if (!activeFile || !openFiles[activeFile]) {
+    logToConsole("No file is open to save");
+    return;
+  }
+
+  const editor = document.getElementById("editor");
+  const fileInfo = openFiles[activeFile];
+  saveFileToPath(fileInfo.path, editor ? editor.value : fileInfo.content, activeFile);
+}
+
+function saveActiveFileAs() {
+  if (!activeFile || !openFiles[activeFile]) {
+    logToConsole("No file is open to save");
+    return;
+  }
+
+  const nsIFilePicker = Components.interfaces.nsIFilePicker;
+  const filePicker = Components.classes["@mozilla.org/filepicker;1"]
+    .createInstance(nsIFilePicker);
+
+  filePicker.init(window, "Save File As", nsIFilePicker.modeSave);
+  filePicker.defaultString = openFiles[activeFile].name;
+
+  const result = filePicker.show();
+  if (result === nsIFilePicker.returnOK || result === nsIFilePicker.returnReplace) {
+    const editor = document.getElementById("editor");
+    const content = editor ? editor.value : openFiles[activeFile].content;
+    saveFileToPath(filePicker.file.path, content, activeFile, true);
+  }
+}
+
+function saveFileToPath(filePath, content, oldTabPath, isSaveAs) {
+  try {
+    const file = Components.classes["@mozilla.org/file/local;1"]
+      .createInstance(Components.interfaces.nsIFile);
+    file.initWithPath(filePath);
+
+    const outputStream = Components.classes["@mozilla.org/network/file-output-stream;1"]
+      .createInstance(Components.interfaces.nsIFileOutputStream);
+    outputStream.init(file, 0x02 | 0x08 | 0x20, 0o644, 0);
+
+    const converter = Components.classes["@mozilla.org/intl/converter-output-stream;1"]
+      .createInstance(Components.interfaces.nsIConverterOutputStream);
+    converter.init(outputStream, "UTF-8", 0, 0);
+    converter.writeString(content);
+    converter.close();
+
+    const oldInfo = oldTabPath ? openFiles[oldTabPath] : null;
+    if (oldInfo) {
+      if (isSaveAs && oldTabPath !== filePath) {
+        delete openFiles[oldTabPath];
+        openFiles[filePath] = {
+          name: file.leafName,
+          path: filePath,
+          content: content,
+          isDirty: false
+        };
+        activeFile = filePath;
+        updateTabPath(oldTabPath, filePath);
+      } else {
+        oldInfo.content = content;
+        oldInfo.path = filePath;
+        oldInfo.name = file.leafName;
+        oldInfo.isDirty = false;
+      }
+    }
+
+    editorDirty = false;
+    updateTabLabel(filePath);
+    logToConsole(`${isSaveAs ? "Saved As" : "Saved"}: ${file.leafName}`);
+  } catch (e) {
+    logToConsole(`Error saving file: ${e.message}`);
+  }
+}
+
+function populateFileTree(folder) {
+  const root = document.getElementById("fileTreeRoot");
+  while (root.firstChild) root.removeChild(root.firstChild);
+
+  const dirNode = createDirNode(folder);
+  root.appendChild(dirNode);
+  logToConsole(`Opened: ${folder.leafName}`);
+}
+
+function createDirNode(folder) {
+  const container = document.createElement("vbox");
+  container.style.cssText = "display:block; width:100%; margin-left:4px;";
+
+  const header = document.createElement("hbox");
+  header.style.cssText = "display:flex; align-items:center; padding:4px; cursor:pointer; width:100%;";
+
+  const twist = document.createElement("label");
+  twist.setAttribute("value", "▶");
+  twist.style.cssText = "display:inline-block; width: 12px; margin-right:6px;";
+
+  const name = document.createElement("label");
+  name.setAttribute("value", folder.leafName + "/");
+  name.style.cssText = "display:inline-block; flex:1;";
+
+  header.appendChild(twist);
+  header.appendChild(name);
+  container.appendChild(header);
+
+  const childrenBox = document.createElement("vbox");
+  childrenBox.style.cssText = "display:none; margin-left:12px; width:100%;";
+  childrenBox.setAttribute("data-loaded", "false");
+  container.appendChild(childrenBox);
+
+  header.addEventListener("click", () => {
+    const open = childrenBox.style.display !== "none";
+    if (!open) {
+      twist.setAttribute("value", "▼");
+      childrenBox.style.display = "block";
+      if (childrenBox.getAttribute("data-loaded") === "false") {
+        loadDirChildren(childrenBox, folder);
+      }
+    } else {
+      twist.setAttribute("value", "▶");
+      childrenBox.style.display = "none";
+    }
+  });
+
+  return container;
+}
+
+function loadDirChildren(childrenBox, folder) {
+  while (childrenBox.firstChild) childrenBox.removeChild(childrenBox.firstChild);
+
+  try {
+    const entries = folder.directoryEntries;
+    const items = [];
+    while (entries.hasMoreElements()) {
+      const entry = entries.getNext().QueryInterface(Components.interfaces.nsIFile);
+      items.push(entry);
+    }
+
+    items.sort((a, b) => {
+      const aIsDir = a.isDirectory();
+      const bIsDir = b.isDirectory();
+      if (aIsDir !== bIsDir) return bIsDir ? 1 : -1;
+      return a.leafName.localeCompare(b.leafName);
+    });
+
+    items.forEach(entry => {
+      if (entry.isDirectory()) {
+        const subNode = createDirNode(entry);
+        childrenBox.appendChild(subNode);
+      } else {
+        const fileRow = document.createElement("hbox");
+        fileRow.style.cssText = "display:block; padding:3px 8px; cursor:pointer; width:100%;";
+        const fileLabel = document.createElement("label");
+        fileLabel.setAttribute("value", entry.leafName);
+        fileLabel.style.cssText = "display:inline-block;";
+        fileRow.appendChild(fileLabel);
+        fileRow.addEventListener("click", () => openFileTab(entry));
+        childrenBox.appendChild(fileRow);
+      }
+    });
+
+    childrenBox.setAttribute("data-loaded", "true");
+  } catch (e) {
+    logToConsole(`Error reading folder: ${e.message}`);
+  }
+}
+
+function openFileTab(fileObj) {
+  const filePath = fileObj.path;
+  
+  // If already open, just switch to it
+  if (openFiles[filePath]) {
+    switchTab(filePath);
+    return;
+  }
+  
+  // Read file content
+  try {
+    const inputStream = Components.classes["@mozilla.org/network/file-input-stream;1"]
+      .createInstance(Components.interfaces.nsIFileInputStream);
+    inputStream.init(fileObj, 0x01, 0o444, 0);
+    
+    const converterStream = Components.classes["@mozilla.org/intl/converter-input-stream;1"]
+      .createInstance(Components.interfaces.nsIConverterInputStream);
+    converterStream.init(inputStream, "UTF-8", 0, 0);
+    
+    let fileContent = "";
+    let str = {};
+    while (converterStream.readString(65536, str) !== 0) {
+      fileContent += str.value;
+    }
+    converterStream.close();
+    
+    // Store file
+    openFiles[filePath] = {
+      name: fileObj.leafName,
+      path: filePath,
+      content: fileContent,
+      isDirty: false
+    };
+    
+    // Create tab
+    createTab(filePath);
+    switchTab(filePath);
+    logToConsole(`Opened: ${fileObj.leafName}`);
+  } catch (e) {
+    logToConsole(`Error opening file: ${e.message}`);
+  }
+}
+
+function createTab(filePath) {
+  const tabBar = document.getElementById("tabBar");
+  const file = openFiles[filePath];
+  
+  const tab = document.createElement("hbox");
+  tab.setAttribute("id", `tab-${filePath}`);
+  tab.setAttribute("data-path", filePath);
+  tab.style.cssText = "padding: 8px 12px; background: #e0e0e0; border-right: 1px solid #ccc; cursor: pointer; align-items: center;";
+  
+  const label = document.createElement("label");
+  label.setAttribute("id", `tab-label-${filePath}`);
+  label.setAttribute("value", file.name);
+  label.style.cssText = "margin-right: 8px;";
+  
+  const closeBtn = document.createElement("button");
+  closeBtn.setAttribute("label", "✕");
+  closeBtn.style.cssText = "padding: 0; width: 24px; height: 24px;";
+  closeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeTab(filePath);
+  });
+  
+  tab.appendChild(label);
+  tab.appendChild(closeBtn);
+  tab.addEventListener("click", () => switchTab(filePath));
+  
+  tabBar.appendChild(tab);
+  // Ensure editor area is visible when a tab exists
+  showEditorArea();
+}
+
+function updateTabLabel(filePath) {
+  const file = openFiles[filePath];
+  const label = document.getElementById(`tab-label-${filePath}`);
+  if (!file || !label) {
+    return;
+  }
+
+  label.setAttribute("value", file.name + (file.isDirty ? " *" : ""));
+}
+
+function updateTabPath(oldPath, newPath) {
+  const tab = document.getElementById(`tab-${oldPath}`);
+  const label = document.getElementById(`tab-label-${oldPath}`);
+  if (tab) {
+    tab.setAttribute("id", `tab-${newPath}`);
+    tab.setAttribute("data-path", newPath);
+  }
+  if (label) {
+    label.setAttribute("id", `tab-label-${newPath}`);
+  }
+}
+
+function switchTab(filePath) {
+  const editor = document.getElementById("editor");
+
+  showEditorArea();
+  
+  // Update active tab styling
+  document.querySelectorAll("#tabBar > hbox").forEach(tab => {
+    if (tab.getAttribute("data-path") === filePath) {
+      tab.style.background = "#ffffff";
+      tab.style.borderBottom = "2px solid #0078d4";
+    } else {
+      tab.style.background = "#e0e0e0";
+      tab.style.borderBottom = "none";
+    }
+  });
+  
+  // Load file content
+  activeFile = filePath;
+  editor.value = openFiles[filePath].content;
+  if (openFiles[filePath].isDirty) {
+    editorDirty = true;
+  }
+  updateCursorPosition();
+}
+
+function closeTab(filePath) {
+  const tab = document.getElementById(`tab-${filePath}`);
+  if (tab) {
+    tab.remove();
+  }
+  delete openFiles[filePath];
+  
+  if (activeFile === filePath) {
+    const remainingPaths = Object.keys(openFiles);
+    if (remainingPaths.length > 0) {
+      switchTab(remainingPaths[0]);
+    } else {
+      activeFile = null;
+      document.getElementById("editor").value = "";
+      editorDirty = false;
+      hideEditorArea();
+    }
+  }
+}
+
+function updateCursorPosition() {
+  const editor = document.getElementById("editor");
+  const cursor = document.getElementById("cursor-position");
+  
+  if (editor && cursor) {
+    const text = editor.value;
+    const pos = editor.selectionStart;
+    
+    // Count lines up to cursor position
+    const textBeforeCursor = text.substring(0, pos);
+    const lineNumber = textBeforeCursor.split("\n").length;
+    
+    // Get column (position on current line)
+    const lastNewline = textBeforeCursor.lastIndexOf("\n");
+    const columnNumber = lastNewline === -1 ? pos + 1 : pos - lastNewline;
+    
+    cursor.setAttribute("value", `Ln ${lineNumber}, Col ${columnNumber}`);
+  }
 }
