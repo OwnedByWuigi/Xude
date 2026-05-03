@@ -7,6 +7,9 @@ let openFiles = {}; // { filePath: { name, path, content, isDirty } }
 let activeFile = null;
 let currentFolder = null;
 let editorDirty = false;
+let sourceEditor = null;
+let SourceEditor = null;
+let isSettingEditorText = false;
 
 const Services = Components.utils.import("resource://gre/modules/Services.jsm", {}).Services;
 
@@ -14,6 +17,7 @@ function Startup() {
   console.log("IDE initialized");
   initializeEditor();
   hideEditorArea();
+  updateEditorStatus();
   updateCursorPosition();
 }
 
@@ -43,7 +47,148 @@ function openAbout() {
   }
 }
 
+function initializeEditor() {
+  const fallbackEditor = document.getElementById("editor");
+  const host = document.getElementById("editorHost");
+  if (!fallbackEditor || !host) {
+    return;
+  }
+
+  try {
+    const loaderModule = Components.utils.import("resource://devtools/shared/Loader.jsm", {});
+    if (!loaderModule || typeof loaderModule.require !== "function") {
+      throw new Error("DevTools loader is unavailable");
+    }
+
+    SourceEditor = loaderModule.require("devtools/client/sourceeditor/editor");
+    sourceEditor = new SourceEditor({
+      mode: SourceEditor.modes.text,
+      value: fallbackEditor.value || "",
+      lineNumbers: true,
+      autocomplete: true,
+      lineWrapping: false,
+      extraKeys: {
+        "Ctrl-S": () => saveActiveFile(),
+        "Cmd-S": () => saveActiveFile(),
+        "Ctrl-Shift-S": () => saveActiveFileAs(),
+        "Cmd-Shift-S": () => saveActiveFileAs()
+      }
+    });
+
+    sourceEditor.appendTo(host).then(() => {
+      host.style.display = "";
+      fallbackEditor.style.display = "none";
+
+      sourceEditor.on("change", () => {
+        markEditorDirty();
+        updateCursorPosition();
+      });
+      sourceEditor.on("cursorActivity", updateCursorPosition);
+      sourceEditor.focus();
+      setTimeout(adjustEditorHeight, 0);
+    }, () => {
+      sourceEditor = null;
+      SourceEditor = null;
+      host.style.display = "none";
+      fallbackEditor.style.display = "";
+      logToConsole("Using basic editor (advanced editor unavailable)");
+    });
+  } catch (e) {
+    sourceEditor = null;
+    SourceEditor = null;
+    host.style.display = "none";
+    fallbackEditor.style.display = "";
+    logToConsole("Using basic editor (advanced editor unavailable)");
+  }
+}
+
+function getEditorText() {
+  if (sourceEditor) {
+    return sourceEditor.getText();
+  }
+
+  const editor = document.getElementById("editor");
+  return editor ? editor.value : "";
+}
+
+function setEditorText(value) {
+  const text = value || "";
+  const editor = document.getElementById("editor");
+
+  if (sourceEditor) {
+    isSettingEditorText = true;
+    sourceEditor.setText(text);
+    isSettingEditorText = false;
+  }
+
+  if (editor) {
+    editor.value = text;
+  }
+}
+
+function getEditorModeForPath(filePath) {
+  if (!SourceEditor) {
+    return null;
+  }
+
+  const path = (filePath || "").toLowerCase();
+  if (/\.(js|jsm|mjs|cjs|json|ts|tsx|jsx)$/.test(path)) {
+    return SourceEditor.modes.js;
+  }
+  if (/\.(css|scss|less)$/.test(path)) {
+    return SourceEditor.modes.css;
+  }
+  if (/\.(html|htm|xhtml|xml|xul|svg)$/.test(path)) {
+    return SourceEditor.modes.html;
+  }
+
+  return SourceEditor.modes.text;
+}
+
+function setEditorModeForPath(filePath) {
+  if (!sourceEditor || !SourceEditor) {
+    return;
+  }
+
+  sourceEditor.setMode(getEditorModeForPath(filePath));
+}
+
+function getLanguageNameForPath(filePath) {
+  const path = (filePath || "").toLowerCase();
+  if (!path) {
+    return "No File";
+  }
+
+  if (/\.(js|jsm|mjs|cjs|json|ts|tsx|jsx)$/.test(path)) return "JavaScript";
+  if (/\.(css|scss|less)$/.test(path)) return "CSS";
+  if (/\.(html|htm|xhtml|xml|xul|svg)$/.test(path)) return "HTML/XML";
+  if (/\.(md|markdown)$/.test(path)) return "Markdown";
+  if (/\.(py)$/.test(path)) return "Python";
+  if (/\.(cpp|cc|cxx|c|h|hpp)$/.test(path)) return "C/C++";
+  if (/\.(rs)$/.test(path)) return "Rust";
+
+  return "Plain Text";
+}
+
+function updateEditorStatus() {
+  const cursor = document.getElementById("cursor-position");
+  const language = document.getElementById("language-indicator");
+  const hasActiveFile = !!(activeFile && openFiles[activeFile]);
+
+  if (language) {
+    language.setAttribute("value", getLanguageNameForPath(hasActiveFile ? activeFile : ""));
+  }
+
+  if (cursor) {
+    cursor.hidden = !hasActiveFile;
+  }
+}
+
 function markEditorDirty() {
+  if (isSettingEditorText) {
+    return;
+  }
+
   if (!activeFile) {
     return;
   }
@@ -53,7 +198,7 @@ function markEditorDirty() {
     return;
   }
 
-  file.content = document.getElementById("editor").value;
+  file.content = getEditorText();
   if (!file.isDirty) {
     file.isDirty = true;
     editorDirty = true;
@@ -115,13 +260,23 @@ function hideEditorArea() {
 function adjustEditorHeight() {
   const area = document.getElementById("editorArea");
   const editor = document.getElementById("editor");
+  const host = document.getElementById("editorHost");
   const tabBar = document.getElementById("tabBar");
-  if (!area || !editor) return;
+  if (!area) return;
   try {
     const areaRect = area.getBoundingClientRect();
     const tabRect = tabBar ? tabBar.getBoundingClientRect() : { height: 0 };
     const targetHeight = Math.max(0, Math.floor(areaRect.height - (tabRect.height || 0) - 6));
-    editor.style.height = targetHeight + "px";
+
+    if (host) {
+      host.style.height = targetHeight + "px";
+    }
+    if (editor) {
+      editor.style.height = targetHeight + "px";
+    }
+    if (sourceEditor && typeof sourceEditor.refresh === "function") {
+      sourceEditor.refresh();
+    }
   } catch (e) {
     // ignore
   }
@@ -162,9 +317,8 @@ function saveActiveFile() {
     return;
   }
 
-  const editor = document.getElementById("editor");
   const fileInfo = openFiles[activeFile];
-  saveFileToPath(fileInfo.path, editor ? editor.value : fileInfo.content, activeFile);
+  saveFileToPath(fileInfo.path, getEditorText(), activeFile);
 }
 
 function saveActiveFileAs() {
@@ -182,8 +336,7 @@ function saveActiveFileAs() {
 
   const result = filePicker.show();
   if (result === nsIFilePicker.returnOK || result === nsIFilePicker.returnReplace) {
-    const editor = document.getElementById("editor");
-    const content = editor ? editor.value : openFiles[activeFile].content;
+    const content = getEditorText();
     saveFileToPath(filePicker.file.path, content, activeFile, true);
   }
 }
@@ -419,8 +572,6 @@ function updateTabPath(oldPath, newPath) {
 }
 
 function switchTab(filePath) {
-  const editor = document.getElementById("editor");
-
   showEditorArea();
   
   // Update active tab styling
@@ -436,10 +587,15 @@ function switchTab(filePath) {
   
   // Load file content
   activeFile = filePath;
-  editor.value = openFiles[filePath].content;
+  setEditorModeForPath(filePath);
+  setEditorText(openFiles[filePath].content);
+  if (sourceEditor) {
+    sourceEditor.focus();
+  }
   if (openFiles[filePath].isDirty) {
     editorDirty = true;
   }
+  updateEditorStatus();
   updateCursorPosition();
 }
 
@@ -456,29 +612,39 @@ function closeTab(filePath) {
       switchTab(remainingPaths[0]);
     } else {
       activeFile = null;
-      document.getElementById("editor").value = "";
+      setEditorText("");
       editorDirty = false;
       hideEditorArea();
+      updateEditorStatus();
     }
   }
 }
 
 function updateCursorPosition() {
-  const editor = document.getElementById("editor");
   const cursor = document.getElementById("cursor-position");
-  
-  if (editor && cursor) {
+  if (!cursor || !activeFile || !openFiles[activeFile]) {
+    return;
+  }
+
+  if (sourceEditor) {
+    const pos = sourceEditor.getCursor();
+    cursor.setAttribute("value", `Ln ${pos.line + 1}, Col ${pos.ch + 1}`);
+    return;
+  }
+
+  const editor = document.getElementById("editor");
+  if (editor) {
     const text = editor.value;
     const pos = editor.selectionStart;
-    
+
     // Count lines up to cursor position
     const textBeforeCursor = text.substring(0, pos);
     const lineNumber = textBeforeCursor.split("\n").length;
-    
+
     // Get column (position on current line)
     const lastNewline = textBeforeCursor.lastIndexOf("\n");
     const columnNumber = lastNewline === -1 ? pos + 1 : pos - lastNewline;
-    
+
     cursor.setAttribute("value", `Ln ${lineNumber}, Col ${columnNumber}`);
   }
 }
