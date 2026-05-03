@@ -666,11 +666,30 @@ function switchTab(filePath) {
 
 function closeTab(filePath) {
   const tab = document.getElementById(`tab-${filePath}`);
+
+  // If the file has unsaved changes, confirm before closing
+  const info = openFiles[filePath];
+  if (info && info.isDirty) {
+    try {
+      const title = "Unsaved Changes";
+      const message = `${info.name} has unsaved changes. Close without saving?`;
+      const ok = Services && Services.prompt && Services.prompt.confirm(window, title, message);
+      if (!ok) {
+        return false;
+      }
+    } catch (e) {
+      // Fallback to a simple confirm dialog if prompt service fails
+      if (!confirm(`${info.name} has unsaved changes. Close without saving?`)) {
+        return false;
+      }
+    }
+  }
+
   if (tab) {
     tab.remove();
   }
   delete openFiles[filePath];
-  
+
   if (activeFile === filePath) {
     const remainingPaths = Object.keys(openFiles);
     if (remainingPaths.length > 0) {
@@ -683,6 +702,8 @@ function closeTab(filePath) {
       updateEditorStatus();
     }
   }
+
+  return true;
 }
 
 function updateCursorPosition() {
