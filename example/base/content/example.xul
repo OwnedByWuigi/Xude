@@ -42,6 +42,13 @@
           <menuitem label="Quit"/>
         </menupopup>
       </menu>
+      <menu id="edit-menu" label="Edit">
+        <menupopup id="edit-popup">
+          <menuitem label="Cut" oncommand="performEditCommand('cmd_cut')"/>
+          <menuitem label="Copy" oncommand="performEditCommand('cmd_copy')"/>
+          <menuitem label="Paste" oncommand="performEditCommand('cmd_paste')"/>
+        </menupopup>
+      </menu>
       <menu id="help-menu" label="Help">
         <menupopup id="help-popup">
           <menuitem label="About" oncommand="openAbout()"/>

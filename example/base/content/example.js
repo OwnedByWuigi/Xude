@@ -47,6 +47,28 @@ function openAbout() {
   }
 }
 
+function performEditCommand(command) {
+  try {
+    const dispatcher = document.commandDispatcher;
+    if (!dispatcher || typeof dispatcher.getControllerForCommand !== "function") {
+      return;
+    }
+
+    const controller = dispatcher.getControllerForCommand(command);
+    if (!controller || typeof controller.isCommandEnabled !== "function") {
+      return;
+    }
+
+    if (!controller.isCommandEnabled(command) || typeof controller.doCommand !== "function") {
+      return;
+    }
+
+    controller.doCommand(command);
+  } catch (e) {
+    logToConsole("Edit command failed: " + command);
+  }
+}
+
 function initializeEditor() {
   const fallbackEditor = document.getElementById("editor");
   const host = document.getElementById("editorHost");
