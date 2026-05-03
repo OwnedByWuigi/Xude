@@ -27,7 +27,7 @@ function Shutdown() {
 }
 
 function WindowIsClosing() {
-  // Window is closing code here
+  quitApp();
   return true;
 }
 
