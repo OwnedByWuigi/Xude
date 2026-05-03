@@ -381,7 +381,7 @@ function createTab(filePath) {
   
   const closeBtn = document.createElement("button");
   closeBtn.setAttribute("label", "✕");
-  closeBtn.style.cssText = "padding: 0; width: 24px; height: 24px;";
+  closeBtn.style.cssText = "padding: 0; margin: 0; width: 24px; min-width: 24px; max-width: 24px; height: 24px; min-height: 24px; max-height: 24px;";
   closeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     closeTab(filePath);
