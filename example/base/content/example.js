@@ -69,6 +69,44 @@ function performEditCommand(command) {
   }
 }
 
+function openFindInEditor() {
+  if (!activeFile) {
+    logToConsole("Open a file before using Find");
+    return;
+  }
+
+  if (!sourceEditor) {
+    logToConsole("Find is currently available in the advanced editor only");
+    return;
+  }
+
+  try {
+    sourceEditor.focus();
+    sourceEditor.codeMirror.execCommand("find");
+  } catch (e) {
+    logToConsole("Unable to open Find");
+  }
+}
+
+function openReplaceInEditor() {
+  if (!activeFile) {
+    logToConsole("Open a file before using Replace");
+    return;
+  }
+
+  if (!sourceEditor) {
+    logToConsole("Replace is currently available in the advanced editor only");
+    return;
+  }
+
+  try {
+    sourceEditor.focus();
+    sourceEditor.codeMirror.execCommand("replace");
+  } catch (e) {
+    logToConsole("Unable to open Replace");
+  }
+}
+
 function initializeEditor() {
   const fallbackEditor = document.getElementById("editor");
   const host = document.getElementById("editorHost");
