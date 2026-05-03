@@ -474,6 +474,23 @@ function newFile() {
 }
 
 function quitApp() {
+  // If there are unsaved files, confirm before quitting
+  const dirtyFiles = Object.keys(openFiles).filter(p => openFiles[p] && openFiles[p].isDirty);
+  if (dirtyFiles.length > 0) {
+    try {
+      const title = "Unsaved Changes";
+      const message = `There are ${dirtyFiles.length} unsaved file(s). Quit without saving?`;
+      const ok = Services && Services.prompt && Services.prompt.confirm(window, title, message);
+      if (!ok) {
+        return;
+      }
+    } catch (e) {
+      if (!confirm(`There are ${dirtyFiles.length} unsaved file(s). Quit without saving?`)) {
+        return;
+      }
+    }
+  }
+
   try {
     // Prefer toolkit app-startup quit which allows clean shutdown
     const appStartup = Components.classes["@mozilla.org/toolkit/app-startup;1"]
