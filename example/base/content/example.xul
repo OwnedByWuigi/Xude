@@ -86,7 +86,7 @@
     <label id="status-text" value="Ready"/>
     <spacer flex="1"/>
     <label id="language-indicator" value="Plain Text"/>
-    <label value="  |  "/>
+    <label id="status-separator" value="  |  "/>
     <label id="cursor-position" value="Ln 1, Col 1"/>
   </statusbar>
 </window>

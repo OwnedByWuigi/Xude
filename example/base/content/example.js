@@ -172,6 +172,7 @@ function getLanguageNameForPath(filePath) {
 
 function updateEditorStatus() {
   const cursor = document.getElementById("cursor-position");
+  const separator = document.getElementById("status-separator");
   const language = document.getElementById("language-indicator");
   const hasActiveFile = !!(activeFile && openFiles[activeFile]);
 
@@ -181,6 +182,10 @@ function updateEditorStatus() {
 
   if (cursor) {
     cursor.hidden = !hasActiveFile;
+  }
+
+  if (separator) {
+    separator.hidden = !hasActiveFile;
   }
 }
 
