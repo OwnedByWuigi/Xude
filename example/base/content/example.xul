@@ -21,7 +21,7 @@
         onload="Startup()"
         onunload="Shutdown()"
         onclose="return WindowIsClosing();"
-        title="Xude IDE ALPHA"
+        title="Xude ALPHA (v1.0.0a1)"
         width="800px"
         height="600px"
         toggletoolbar="true"
