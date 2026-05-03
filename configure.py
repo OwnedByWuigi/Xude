@@ -13,6 +13,9 @@ base_dir = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(os.path.join(base_dir, 'platform', 'python', 'mozbuild'))
 from mozbuild.configure import ConfigureSandbox
 
+# The top-level tree keeps project sources under platform/.
+os.environ.setdefault('EXTERNAL_SOURCE_DIR', 'platform')
+
 # We can't just import config_status since configure is shadowed by this file!
 f, pathname, desc = imp.find_module('configure',
                                     [os.path.join(base_dir, 'platform')])
