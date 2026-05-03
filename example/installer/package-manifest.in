@@ -32,7 +32,6 @@
 @RESPATH@/defaults/profile/mimeTypes.rdf
 @RESPATH@/dictionaries/*
 @RESPATH@/hyphenation/*
-@RESPATH@/fonts/*
 #ifdef MOZ_UPDATER
 @RESPATH@/updater.ini
 #endif
@@ -60,6 +59,9 @@
 #endif
 @BINPATH@/@DLL_PREFIX@xul@DLL_SUFFIX@
 @BINPATH@/@MOZ_CHILD_PROCESS_NAME@
+#ifdef MOZ_PLUGIN_CONTAINER
+@BINPATH@/@MOZ_CHILD_PROCESS_NAME@
+#endif
 ; ANGLE GLES-on-D3D rendering library
 #ifdef MOZ_ANGLE_RENDERER
 @BINPATH@/libEGL.dll
@@ -74,7 +76,6 @@
 #endif # MOZ_ANGLE_RENDERER
 
 #ifdef XP_WIN
-@BINPATH@/plugin-hang-ui@BIN_SUFFIX@
 #if MOZ_PACKAGE_MSVC_DLLS
 @BINPATH@/@MSVC_C_RUNTIME_DLL@
 @BINPATH@/@MSVC_CXX_RUNTIME_DLL@
