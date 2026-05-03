@@ -10,6 +10,7 @@ let editorDirty = false;
 let sourceEditor = null;
 let SourceEditor = null;
 let isSettingEditorText = false;
+let untitledCounter = 1;
 
 const Services = Components.utils.import("resource://gre/modules/Services.jsm", {}).Services;
 
@@ -447,6 +448,47 @@ function saveFileToPath(filePath, content, oldTabPath, isSaveAs) {
     logToConsole(`${isSaveAs ? "Saved As" : "Saved"}: ${file.leafName}`);
   } catch (e) {
     logToConsole(`Error saving file: ${e.message}`);
+  }
+}
+
+function newFile() {
+  const id = untitledCounter++;
+  const path = `untitled-${id}`;
+  const name = `untitled-${id}`;
+
+  openFiles[path] = {
+    name: name,
+    path: path,
+    content: "",
+    isDirty: false
+  };
+
+  createTab(path);
+  switchTab(path);
+  setEditorText("");
+  editorDirty = false;
+  if (sourceEditor && typeof sourceEditor.focus === "function") {
+    sourceEditor.focus();
+  }
+  updateEditorStatus();
+}
+
+function quitApp() {
+  try {
+    // Prefer toolkit app-startup quit which allows clean shutdown
+    const appStartup = Components.classes["@mozilla.org/toolkit/app-startup;1"]
+      .getService(Components.interfaces.nsIAppStartup);
+    appStartup.quit(Components.interfaces.nsIAppStartup.eForceQuit);
+    return;
+  } catch (e) {
+    // ignore and fallback
+  }
+
+  try {
+    // Fallback: try to close the window
+    window.close();
+  } catch (e) {
+    // last resort: nothing we can do
   }
 }
 

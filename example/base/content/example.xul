@@ -35,11 +35,13 @@
     <menubar id="main-menubar">
       <menu id="file-menu" label="File">
         <menupopup id="file-popup">
+          <menuitem label="New File" oncommand="newFile()"/>
           <menuitem label="Open Folder" oncommand="openFolder()"/>
+          <menuseparator/>
           <menuitem label="Save" oncommand="saveActiveFile()"/>
           <menuitem label="Save As" oncommand="saveActiveFileAs()"/>
           <menuseparator/>
-          <menuitem label="Quit"/>
+          <menuitem label="Quit" oncommand="quitApp()"/>
         </menupopup>
       </menu>
       <menu id="edit-menu" label="Edit">
