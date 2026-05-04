@@ -13,8 +13,16 @@ base_dir = os.path.abspath(os.path.dirname(__file__))
 sys.path.append(os.path.join(base_dir, 'platform', 'python', 'mozbuild'))
 from mozbuild.configure import ConfigureSandbox
 
-# The top-level tree keeps project sources under platform/.
-os.environ.setdefault('EXTERNAL_SOURCE_DIR', 'platform')
+# If the top-level source tree does not contain `js/` but the
+# `platform/js` directory exists, assume the source layout places
+# projects under `platform/` and set EXTERNAL_SOURCE_DIR so that
+# project lookups (e.g. --enable-project=js) resolve correctly.
+if not os.environ.get('EXTERNAL_SOURCE_DIR'):
+    top_dir = base_dir
+    top_js = os.path.join(top_dir, 'js')
+    platform_js = os.path.join(top_dir, 'platform', 'js')
+    if (not os.path.exists(top_js)) and os.path.exists(platform_js):
+        os.environ.setdefault('EXTERNAL_SOURCE_DIR', 'platform')
 
 # We can't just import config_status since configure is shadowed by this file!
 f, pathname, desc = imp.find_module('configure',
