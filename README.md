@@ -1,7 +1,6 @@
-# Xude XUL IDE
-
-Xude is an IDE written with the Unififed XUL Platform in mind, taking some inspiration from Komodo IDE.
-
-Note that Xude is still in early alpha, and this version is just a proof of concept that this is even possible.
-
-This README was written in Xude!
+<div align="center">
+<img src="example/branding/unofficial/content/about.png" height="150px">
+<h1>Xude XUL IDE</h1>
+<h3>Introduction</h3>
+<p>Xude is a IDE built upon the Unified XUL Platform, with some inspiration from Komodo.</p>
+</div>
